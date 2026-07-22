@@ -1,0 +1,25 @@
+{
+  "source_repo": "lmarena-ai/arena-hard-auto",
+  "source_file": "data/arena-hard-v2.0/question.jsonl",
+  "source_revision": "15f3746e21432264ce9b453999bde4f3c946d2e6",
+  "source_sha256": "6cfe75abb0e09cd39e7f9b0b18ea96d41be2d4d9ddf76dc1d07d78b6accb2039",
+  "seed": 20072026,
+  "language_filter": "English",
+  "n_per_subcategory": 80,
+  "max_prompt_chars": 8000,
+  "n": 240,
+  "n_source": 750,
+  "n_language_eligible": 504,
+  "n_length_eligible": 491,
+  "subcategory_counts": {
+    "coding": 80,
+    "math": 80,
+    "creative_writing": 80
+  },
+  "prompt_chars": {
+    "min": 15,
+    "median": 286,
+    "max": 7240
+  },
+  "prompts_sha256": "979a4a2e09a5fe9a3f10c21f235020a4bcadf089c3872bcf12ed325ba766fc89"
+}
