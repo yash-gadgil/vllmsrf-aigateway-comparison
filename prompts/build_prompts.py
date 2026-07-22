@@ -46,7 +46,7 @@ def parse_jsonl(text: str) -> list[dict]:
     return rows
 
 
-def to_prompt(row: dict) -> dict:
+def to_prompt(row: dict):
 
     return {
         "id": row["uid"],
@@ -104,7 +104,7 @@ def build_metadata(
     n_language: int,
     n_eligible: int,
     out_path: Path,
-) -> dict:
+):
 
     lengths = sorted(len(p["text"]) for p in prompts)
 
