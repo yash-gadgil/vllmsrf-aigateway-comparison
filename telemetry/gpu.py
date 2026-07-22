@@ -150,7 +150,7 @@ class GpuSampler:
             self._thread.join(timeout=self.interval_s * 2)
 
 
-def main(argv=None) -> int:
+def main(argv=None):
 
     import argparse
     import signal
