@@ -1,0 +1,7 @@
+[project]
+name = "vllmsrf-aigateway"
+version = "0.1.0"
+description = "This project benchmarks the vLLM Semantic Router Fusion API integration with Envoy AI Gateway"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
