@@ -4,4 +4,4 @@ version = "0.1.0"
 description = "This project benchmarks the vLLM Semantic Router Fusion API integration with Envoy AI Gateway"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["huggingface-hub>=0.34"]
+dependencies = ["huggingface-hub>=0.34", "matplotlib>=3.9"]
