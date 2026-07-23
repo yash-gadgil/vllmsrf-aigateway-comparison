@@ -1,0 +1,135 @@
+image:
+  repository: ghcr.io/vllm-project/semantic-router/extproc
+  pullPolicy: IfNotPresent
+  tag: "latest@sha256:e6188c8567672eb8f39466aa8a2871b9b998e39cf8d7932eb3374f0afdddc930"
+
+resources:
+  limits:
+    cpu: "8"
+    memory: 6Gi
+  requests:
+    cpu: "2"
+    memory: 2Gi
+
+strategy:
+  type: Recreate
+
+config:
+  listeners:
+    - name: http-8899
+      address: 0.0.0.0
+      port: 8899
+      timeout: 300s
+
+  providers:
+    defaults:
+      default_model: panel-a
+    models:
+      - name: "panel-a"
+        provider_model_id: "panel-a"
+        api_format: openai
+        backend_refs:
+          - name: "panel-a"
+            endpoint: "panel-a.default.svc.cluster.local:8000"
+            protocol: "http"
+            weight: 100
+            type: chat
+      - name: "panel-b"
+        provider_model_id: "panel-b"
+        api_format: openai
+        backend_refs:
+          - name: "panel-b"
+            endpoint: "panel-b.default.svc.cluster.local:8000"
+            protocol: "http"
+            weight: 100
+            type: chat
+
+  routing:
+    signals:
+      complexity:
+        - name: needs_reasoning
+          threshold: 0.007
+          description: Escalate multi-step reasoning or synthesis-heavy prompts.
+          hard:
+            candidates:
+              - solve this step by step
+              - compare multiple tradeoffs
+              - analyze the root cause
+              - prove this rigorously
+              - design and justify an approach
+          easy:
+            candidates:
+              - answer briefly
+              - quick summary
+              - simple rewrite
+              - what is the definition of
+
+    modelCards:
+      - name: panel-a
+        param_size: 7B
+        context_window_size: 32768
+        description: Panel member A and the judge/synthesizer.
+        capabilities: [chat, reasoning]
+        quality_score: 0.80
+        modality: ar
+        tags: [panel, judge]
+      - name: panel-b
+        param_size: 7B
+        context_window_size: 32768
+        description: Panel member B, a deliberately different model family.
+        capabilities: [chat, reasoning]
+        quality_score: 0.80
+        modality: ar
+        tags: [panel]
+
+    decisions:
+      - name: "fusion-deliberation"
+        description: "Panel-judge-synthesis for prompts that benefit from deliberation."
+        priority: 165
+        rules:
+          operator: AND
+          conditions:
+            - type: complexity
+              name: "needs_reasoning:hard"
+        modelRefs:
+          - model: panel-a
+            use_reasoning: true
+            weight: 0.5
+          - model: panel-b
+            use_reasoning: true
+            weight: 0.5
+        algorithm:
+          type: fusion
+          fusion:
+            model: panel-a
+            analysis_models:
+              - panel-a
+              - panel-b
+            max_concurrent: 2
+            max_completion_tokens: 1024
+            round_timeout_seconds: 300
+            temperature: 0
+            min_successful_responses: 2
+            on_error: fail
+            include_analysis: true
+            include_intermediate_responses: true
+            judge_prompt_version: fusion-v1
+
+  global:
+    router:
+      strategy: priority
+      auto_model_names:
+        - "vllm-sr/auto"
+        - "auto"
+
+    stores:
+      semantic_cache:
+        enabled: false
+
+    integrations:
+      looper:
+        endpoint: http://envoy-default-fusion-gateway-7c7ae6b3.envoy-gateway-system.svc.cluster.local:80/v1/chat/completions
+        timeout_seconds: 600
+        fusion:
+          model_names:
+            - "vllm-sr/fusion"

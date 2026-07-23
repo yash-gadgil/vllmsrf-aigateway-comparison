@@ -1,0 +1,51 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyPatchPolicy
+metadata:
+  name: semantic-router-extproc
+  namespace: default
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: fusion-gateway
+  type: JSONPatch
+  jsonPatches:
+    - type: "type.googleapis.com/envoy.config.listener.v3.Listener"
+      name: default/fusion-gateway/http
+      operation:
+        op: add
+        path: "/default_filter_chain/filters/0/typed_config/http_filters/0"
+        value:
+          name: envoy.filters.http.ext_proc
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor
+            grpc_service:
+              envoy_grpc:
+                cluster_name: semantic-router-grpc
+              timeout: 300s
+            message_timeout: 300s
+            max_message_timeout: 300s
+            processing_mode:
+              request_header_mode: SEND
+              response_header_mode: SEND
+              request_body_mode: BUFFERED
+              response_body_mode: BUFFERED
+    - type: "type.googleapis.com/envoy.config.cluster.v3.Cluster"
+      name: semantic-router-grpc
+      operation:
+        op: add
+        path: ""
+        value:
+          name: semantic-router-grpc
+          type: STRICT_DNS
+          connect_timeout: 10s
+          http2_protocol_options: {}
+          load_assignment:
+            cluster_name: semantic-router-grpc
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address:
+                          address: semantic-router.vllm-semantic-router-system.svc.cluster.local
+                          port_value: 50051

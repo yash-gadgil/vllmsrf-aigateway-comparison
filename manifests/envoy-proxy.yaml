@@ -1,0 +1,27 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: fusion-proxy
+  namespace: default
+spec:
+  telemetry:
+    accessLog:
+      settings:
+        - format:
+            type: JSON
+            json:
+              start_time: "%START_TIME%"
+              duration_ms: "%DURATION%"
+              authority: "%REQ(:AUTHORITY)%"
+              upstream_cluster: "%UPSTREAM_CLUSTER%"
+              response_code: "%RESPONSE_CODE%"
+              user_agent: "%REQ(USER-AGENT)%"
+              request_id: "%REQ(X-REQUEST-ID)%"
+              model: "%REQ(X-AI-EG-MODEL)%"
+              input_tokens: "%DYNAMIC_METADATA(io.envoy.ai_gateway:input_tokens)%"
+              output_tokens: "%DYNAMIC_METADATA(io.envoy.ai_gateway:output_tokens)%"
+              total_tokens: "%DYNAMIC_METADATA(io.envoy.ai_gateway:total_tokens)%"
+          sinks:
+            - type: File
+              file:
+                path: /dev/stdout
