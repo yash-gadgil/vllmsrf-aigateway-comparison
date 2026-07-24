@@ -1,4 +1,6 @@
+import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -10,7 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.models import (
     BYTES_PER_PARAM,
+    EXPECTED_VLLM_VERSION,
     GATED,
+    MAX_MODEL_LEN,
     MODELS,
     fits_in_vram,
     total_memory_fraction,
@@ -152,8 +156,6 @@ def check_reachable(check: Check, token: str | None) -> None:
 
 def check_disk(check: Check) -> None:
 
-    import os
-
     target = Path(os.environ.get("HF_HOME") or Path.home() / ".cache")
 
     while not target.exists() and target != target.parent:
@@ -215,8 +217,6 @@ def check_host_tools(check: Check) -> None:
 
 def check_vllm(check: Check) -> None:
 
-    from src.models import EXPECTED_VLLM_VERSION
-
     try:
         import vllm
     except ImportError:
@@ -238,8 +238,6 @@ def check_vllm(check: Check) -> None:
 
 
 def check_context_fits(check: Check) -> None:
-
-    from src.models import MAX_MODEL_LEN
 
     root = Path(__file__).resolve().parents[2]
     prompts = root / "prompts" / "prompts.jsonl"
@@ -291,9 +289,6 @@ def check_prompts(check: Check) -> None:
 
 
 def main():
-
-    import argparse
-    import os
 
     parser = argparse.ArgumentParser()
     parser.add_argument(
