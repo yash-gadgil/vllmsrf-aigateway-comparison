@@ -1,5 +1,6 @@
 .PHONY: test prompts cluster-up cluster-down gateway-up gateway-down router-up router-down \
-        install stub-up stub-down recon trace forward doctor synthetic rehearse
+        install stub-up stub-down recon trace forward doctor synthetic rehearse \
+        pin gpu-manifests install-gpu install-quality-judge report
 
 test:
 	uv run python -m unittest discover -s tests -p 'test_*.py'
@@ -33,6 +34,23 @@ synthetic:
 
 rehearse:
 	bash scripts/dev/rehearse.sh
+
+pin:
+	uv run python scripts/setup/pin_models.py
+
+install-quality-judge:
+	uv run python scripts/setup/install_quality_judge.py
+
+gpu-manifests:
+	uv run python scripts/setup/gen_gpu_manifests.py
+
+install-gpu:
+	ROUTER_VALUES=manifests/gpu/router-values.yaml bash scripts/setup/install_router.sh
+	KUBECONFIG=$(PWD)/kubeconfig kubectl apply -f manifests/gpu/ai-gateway.yaml
+	bash scripts/setup/router_up.sh
+
+report:
+	uv run python -m analysis.report $(RUN)
 
 cluster-up:
 	bash scripts/setup/cluster_up.sh
