@@ -1,5 +1,5 @@
 .PHONY: test prompts cluster-up cluster-down gateway-up gateway-down router-up router-down \
-        install stub-up stub-down recon trace forward doctor
+        install stub-up stub-down recon trace forward doctor synthetic rehearse
 
 test:
 	uv run python -m unittest discover -s tests -p 'test_*.py'
@@ -25,6 +25,14 @@ doctor:
 
 recon:
 	uv run python scripts/recon.py
+
+synthetic:
+	uv run python scripts/dev/synthetic_run.py --out runs/synthetic
+	uv run python -m analysis.report runs/synthetic \
+	  --rates runs/synthetic/rates.json --quality runs/synthetic/quality.json
+
+rehearse:
+	bash scripts/dev/rehearse.sh
 
 cluster-up:
 	bash scripts/setup/cluster_up.sh
