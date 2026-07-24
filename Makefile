@@ -1,6 +1,7 @@
 .PHONY: test prompts cluster-up cluster-down gateway-up gateway-down router-up router-down \
         install stub-up stub-down recon trace forward doctor synthetic rehearse \
-        pin gpu-manifests install-gpu install-quality-judge report
+        pin gpu-manifests install-gpu install-quality-judge report \
+        preflight preflight-local install-host-tools
 
 test:
 	uv run python -m unittest discover -s tests -p 'test_*.py'
@@ -51,6 +52,15 @@ install-gpu:
 
 report:
 	uv run python -m analysis.report $(RUN)
+
+preflight:
+	uv run python scripts/runpod/preflight.py
+
+preflight-local:
+	uv run python scripts/runpod/preflight.py --topology all-on-pod
+
+install-host-tools:
+	bash scripts/setup/install_host_tools.sh
 
 cluster-up:
 	bash scripts/setup/cluster_up.sh
