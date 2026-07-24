@@ -32,7 +32,7 @@ else
         seconds apart; a cache hit serves the later arms the baseline's own
         answer and the run silently measures nothing. Set
         config.global.stores.semantic_cache.enabled=false in BOTH
-        manifests/router-values.yaml and scripts/setup/render_gpu_manifests.py,
+        manifests/router-values.yaml and scripts/setup/gen_gpu_manifests.py,
         then reinstall and restart. Deployed block was:
 $CACHE_BLOCK"
 fi

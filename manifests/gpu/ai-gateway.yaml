@@ -1,0 +1,156 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: baseline-14b
+  namespace: default
+spec:
+  endpoints:
+    - ip:
+        address: 172.18.0.1
+        port: 8001
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: panel-a
+  namespace: default
+spec:
+  endpoints:
+    - ip:
+        address: 172.18.0.1
+        port: 8002
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: panel-b
+  namespace: default
+spec:
+  endpoints:
+    - ip:
+        address: 172.18.0.1
+        port: 8003
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: judge-7b
+  namespace: default
+spec:
+  endpoints:
+    - ip:
+        address: 172.18.0.1
+        port: 8004
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: baseline-14b
+  namespace: default
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    name: baseline-14b
+    kind: Backend
+    group: gateway.envoyproxy.io
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: panel-a
+  namespace: default
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    name: panel-a
+    kind: Backend
+    group: gateway.envoyproxy.io
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: panel-b
+  namespace: default
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    name: panel-b
+    kind: Backend
+    group: gateway.envoyproxy.io
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: judge-7b
+  namespace: default
+spec:
+  schema:
+    name: OpenAI
+  backendRef:
+    name: judge-7b
+    kind: Backend
+    group: gateway.envoyproxy.io
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: fusion-route
+  namespace: default
+spec:
+  parentRefs:
+    - name: fusion-gateway
+      kind: Gateway
+      group: gateway.networking.k8s.io
+  llmRequestCosts:
+    - metadataKey: input_tokens
+      type: InputToken
+    - metadataKey: output_tokens
+      type: OutputToken
+    - metadataKey: total_tokens
+      type: TotalToken
+  rules:
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: baseline-14b
+      backendRefs:
+        - name: baseline-14b
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: panel-a
+      backendRefs:
+        - name: panel-a
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: panel-b
+      backendRefs:
+        - name: panel-b
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: judge-7b
+      backendRefs:
+        - name: judge-7b
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: vllm-sr/fusion
+      backendRefs:
+        - name: judge-7b
+    - matches:
+        - headers:
+            - type: Exact
+              name: x-ai-eg-model
+              value: vllm-sr/auto
+      backendRefs:
+        - name: baseline-14b

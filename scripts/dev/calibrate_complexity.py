@@ -124,7 +124,7 @@ def main(argv=None):
     suggested = quantile(signals, 1 - args.target_rate)
     print(f"\nfor a {args.target_rate:.0%} fusion rate, set threshold: {suggested:.3f}")
     print("Put it in routing.signals.complexity[0].threshold, in BOTH")
-    print("manifests/router-values.yaml and scripts/setup/render_gpu_manifests.py,")
+    print("manifests/router-values.yaml and scripts/setup/gen_gpu_manifests.py,")
     print("then RECORD the rate the measured run actually produced -- the threshold")
     print("is a stated parameter of the experiment, not a hidden one.")
 

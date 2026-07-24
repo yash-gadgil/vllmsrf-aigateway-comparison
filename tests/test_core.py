@@ -11,7 +11,7 @@ from analysis.validate import (
 from quality.judge import JudgeError, outcome, parse_verdict
 from quality.score import win_rate
 from src.analyze import latency_decomposition, request_cost, summarize_policy
-from src.models import fits_in_vram, total_memory_fraction
+from src.models import MAX_MODEL_LEN, fits_in_vram, total_memory_fraction
 from src.rates import RatesError, validate_rates
 from src.request import Policy, build_request
 from src.stage_cost import compose_stage_cost, reconciles, stage_costs_from_envoy
@@ -150,6 +150,15 @@ class TestGpuConfiguration(unittest.TestCase):
     def test_four_model_layout_fits_declared_a100(self):
         self.assertAlmostEqual(total_memory_fraction(), 0.92)
         self.assertEqual(fits_in_vram(80e9), [])
+
+    def test_generated_router_keeps_gpu_resources_and_context_in_sync(self):
+        from scripts.setup.gen_gpu_manifests import render_router_values
+
+        rendered = render_router_values("172.18.0.1", "envoy-gateway")
+        self.assertIn('    cpu: "8"', rendered)
+        self.assertEqual(
+            rendered.count(f"context_window_size: {MAX_MODEL_LEN}"), 4
+        )
 
 
 class TestTraceValidation(unittest.TestCase):

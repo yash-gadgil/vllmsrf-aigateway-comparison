@@ -1,0 +1,169 @@
+image:
+  repository: ghcr.io/vllm-project/semantic-router/extproc
+  pullPolicy: IfNotPresent
+  tag: "latest@sha256:e6188c8567672eb8f39466aa8a2871b9b998e39cf8d7932eb3374f0afdddc930"
+
+resources:
+  limits:
+    cpu: "8"
+    memory: 6Gi
+  requests:
+    cpu: "2"
+    memory: 2Gi
+
+strategy:
+  type: Recreate
+
+config:
+  listeners:
+    - name: http-8899
+      address: 0.0.0.0
+      port: 8899
+      timeout: 600s
+
+  providers:
+    defaults:
+      default_model: baseline-14b
+    models:
+      - name: "baseline-14b"
+        provider_model_id: "baseline-14b"
+        api_format: openai
+        backend_refs:
+          - name: "baseline-14b"
+            endpoint: "172.18.0.1:8001"
+            protocol: "http"
+            weight: 100
+            type: chat
+      - name: "panel-a"
+        provider_model_id: "panel-a"
+        api_format: openai
+        backend_refs:
+          - name: "panel-a"
+            endpoint: "172.18.0.1:8002"
+            protocol: "http"
+            weight: 100
+            type: chat
+      - name: "panel-b"
+        provider_model_id: "panel-b"
+        api_format: openai
+        backend_refs:
+          - name: "panel-b"
+            endpoint: "172.18.0.1:8003"
+            protocol: "http"
+            weight: 100
+            type: chat
+      - name: "judge-7b"
+        provider_model_id: "judge-7b"
+        api_format: openai
+        backend_refs:
+          - name: "judge-7b"
+            endpoint: "172.18.0.1:8004"
+            protocol: "http"
+            weight: 100
+            type: chat
+
+  routing:
+    signals:
+      complexity:
+        - name: needs_reasoning
+          threshold: 0.007
+          description: Escalate multi-step reasoning or synthesis-heavy prompts.
+          hard:
+            candidates:
+              - solve this step by step
+              - compare multiple tradeoffs
+              - analyze the root cause
+              - prove this rigorously
+              - design and justify an approach
+          easy:
+            candidates:
+              - answer briefly
+              - quick summary
+              - simple rewrite
+              - what is the definition of
+
+    modelCards:
+      - name: baseline-14b
+        param_size: 14B
+        context_window_size: 16384
+        description: baseline model (Qwen/Qwen2.5-14B-Instruct).
+        capabilities: [chat, reasoning]
+        quality_score: 0.80
+        modality: ar
+        tags: [baseline]
+      - name: panel-a
+        param_size: 3B
+        context_window_size: 16384
+        description: panel model (Qwen/Qwen2.5-3B-Instruct).
+        capabilities: [chat, reasoning]
+        quality_score: 0.80
+        modality: ar
+        tags: [panel]
+      - name: panel-b
+        param_size: 3B
+        context_window_size: 16384
+        description: panel model (meta-llama/Llama-3.2-3B-Instruct).
+        capabilities: [chat, reasoning]
+        quality_score: 0.80
+        modality: ar
+        tags: [panel]
+      - name: judge-7b
+        param_size: 7B
+        context_window_size: 16384
+        description: judge model (Qwen/Qwen2.5-7B-Instruct).
+        capabilities: [chat, reasoning]
+        quality_score: 0.80
+        modality: ar
+        tags: [judge]
+
+    decisions:
+      - name: "fusion-deliberation"
+        description: "Panel-judge-synthesis."
+        priority: 165
+        rules:
+          operator: AND
+          conditions:
+            - type: complexity
+              name: "needs_reasoning:hard"
+        modelRefs:
+          - model: panel-a
+            use_reasoning: true
+            weight: 0.50
+          - model: panel-b
+            use_reasoning: true
+            weight: 0.50
+        algorithm:
+          type: fusion
+          fusion:
+            model: judge-7b
+            analysis_models:
+              - panel-a
+              - panel-b
+            max_concurrent: 2
+            max_completion_tokens: 1024
+            round_timeout_seconds: 300
+            temperature: 0
+            min_successful_responses: 2
+            on_error: fail
+            include_analysis: true
+            include_intermediate_responses: true
+            judge_prompt_version: fusion-v1
+
+  global:
+    router:
+      strategy: priority
+      auto_model_names:
+        - "vllm-sr/auto"
+        - "auto"
+
+    stores:
+      semantic_cache:
+        enabled: false
+
+    integrations:
+      looper:
+        endpoint: http://envoy-default-fusion-gateway-7c7ae6b3.envoy-gateway-system.svc.cluster.local:80/v1/chat/completions
+        timeout_seconds: 600
+        fusion:
+          model_names:
+            - "vllm-sr/fusion"
