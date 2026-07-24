@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: panel-a
+  namespace: default
+  labels: {app: panel-a}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: panel-a}
+  template:
+    metadata:
+      labels: {app: panel-a}
+    spec:
+      containers:
+        - name: stub
+          image: python:3.12-slim
+          command: ["python", "/app/stub_openai.py"]
+          env:
+            - name: STUB_MODEL
+              value: panel-a
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - name: src
+              mountPath: /app
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 2
+            periodSeconds: 3
+      volumes:
+        - name: src
+          configMap: {name: stub-openai}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: panel-a
+  namespace: default
+spec:
+  selector: {app: panel-a}
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: panel-b
+  namespace: default
+  labels: {app: panel-b}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: panel-b}
+  template:
+    metadata:
+      labels: {app: panel-b}
+    spec:
+      containers:
+        - name: stub
+          image: python:3.12-slim
+          command: ["python", "/app/stub_openai.py"]
+          env:
+            - name: STUB_MODEL
+              value: panel-b
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - name: src
+              mountPath: /app
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 2
+            periodSeconds: 3
+      volumes:
+        - name: src
+          configMap: {name: stub-openai}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: panel-b
+  namespace: default
+spec:
+  selector: {app: panel-b}
+  ports:
+    - port: 8000
+      targetPort: 8000

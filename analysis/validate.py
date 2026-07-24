@@ -4,10 +4,6 @@ from src.stage_cost import reconciles
 MIN_FUSION_FRACTION_F1 = 0.95
 
 
-class ValidationError(ValueError):
-    pass
-
-
 def check_arms_match(rows_by_policy: dict) -> list[str]:
 
     problems = []
@@ -314,16 +310,6 @@ def validate_run(
     problems += check_stage_join_coverage(rows_by_policy, calls_by_request)
 
     return {"ok": not problems, "problems": problems}
-
-
-def require_valid(*args, **kwargs) -> None:
-
-    result = validate_run(*args, **kwargs)
-
-    if not result["ok"]:
-        raise ValidationError(
-            "run failed validation:\n  - " + "\n  - ".join(result["problems"])
-        )
 
 
 def load_run(run_dir) -> tuple:

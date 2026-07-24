@@ -181,11 +181,6 @@ class TestTraceValidation(unittest.TestCase):
         with self.assertRaises(SchemaError):
             validate_fusion_trace(record)
 
-    def test_analysis_accepts_omitted_empty_keys(self):
-        record = {key: [f"a {key} note"] for key in ANALYSIS_KEYS}
-        del record["contradictions"]
-        self.assertNotIn("contradictions", record)
-
     def test_analysis_rejects_no_known_keys(self):
         with self.assertRaises(SchemaError):
             validate_fusion_trace({"analysis": {"something_else": 1}})
