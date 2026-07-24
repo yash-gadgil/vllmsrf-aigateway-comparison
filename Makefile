@@ -1,5 +1,5 @@
 .PHONY: test prompts cluster-up cluster-down gateway-up gateway-down router-up router-down \
-        install stub-up stub-down
+        install stub-up stub-down recon trace forward doctor
 
 test:
 	uv run python -m unittest discover -s tests -p 'test_*.py'
@@ -13,6 +13,18 @@ stub-up:
 stub-down:
 	KUBECONFIG=$(PWD)/kubeconfig kubectl delete -f manifests/stub-sim.yaml --ignore-not-found
 	KUBECONFIG=$(PWD)/kubeconfig kubectl delete configmap stub-openai --ignore-not-found
+
+trace:
+	bash scripts/dev/show_trace.sh
+
+forward:
+	bash scripts/dev/forward.sh
+
+doctor:
+	bash scripts/dev/doctor.sh
+
+recon:
+	uv run python scripts/recon.py
 
 cluster-up:
 	bash scripts/setup/cluster_up.sh
